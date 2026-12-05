@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>たしざん早おし／20もんタイムトライアル</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- かっこいいフォントとデジタル時計用フォントの読み込み -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Orbitron:wght@700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        /* カスタムスタイル定義 */
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+        }
+
+        /* タイトル画面のラジアルグラデーション（中央が濃い紺色、周辺が青色） */
+        .bg-title-gradient {
+            background: radial-gradient(circle at center, #060b19 0%, #0f172a 45%, #1d4ed8 100%);
+        }
+
+        /* タイトルのかっこいいフォント */
+        .font-title {
+            font-family: 'Dela Gothic One', cursive;
+            letter-spacing: 0.05em;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.8), 0 0 20px rgba(59, 130, 246, 0.6);
+        }
+
+        /* デジタル時計のスタイル（黒に近いねずみ色背景、黒枠、白文字、未クリア時は暗いねずみ色） */
+        .digital-display-box {
+            background-color: #262626; /* 黒に近いねずみ色 */
+            border: 4px solid #000000; /* 黒枠 */
+            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.8), 0 6px 15px rgba(0, 0, 0, 0.5);
+            font-family: 'Orbitron', monospace;
+        }
+
+        .digital-digit {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 0.95em;
+            height: 1.9em;
+            background-color: #1c1c1c;
+            border: 2px solid #0a0a0a;
+            border-radius: 6px;
+            margin: 0 2px;
+            padding: 0;
+            line-height: 1;
+            transition: color 0.3s ease;
+        }
+
+        /* 未クリア状態の暗いねずみ色 */
+        .digital-unplayed .digital-digit,
+        .digital-unplayed .digital-sep {
+            color: #404040;
+        }
+
+        /* クリア済み・計測中の白色 */
+        .digital-active .digital-digit,
+        .digital-active .digital-sep {
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+        }
+
+        /* 挑戦中のオレンジ背景と誤答時の白フラッシュ */
+        .bg-race-orange {
+            background-color: #f97316; /* 鮮やかなオレンジ */
+            transition: background-color 0.05s linear;
+        }
+        .bg-race-white {
+            background-color: #ffffff !important;
+        }
+
+        /* 5連シグナルライトのスタイル */
+        .signal-unit {
+            background-color: #000000;
+            border-radius: 12px;
+            padding: 8px 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+        }
+        @media (min-width: 640px) {
+            .signal-unit {
+                border-radius: 16px;
+                padding: 12px 10px;
+                gap: 12px;
+            }
+        }
+        .signal-lamp {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background-color: #000000;
+            border: 2px solid #ffffff;
+            transition: all 0.08s ease;
+        }
+        @media (min-width: 640px) {
+            .signal-lamp {
+                width: 48px;
+                height: 48px;
+                border-width: 2.5px;
+            }
+        }
+        .lamp-red {
+            background-color: #ff0000;
+            box-shadow: 0 0 22px #ff0000, 0 0 8px #ff6666, inset 0 0 8px #ffaaaa;
+        }
+
+        /* ピットイン（レースちゅうだん）の30度傾き枠 */
+        .pit-in-banner {
+            transform: rotate(-30deg);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+        }
+
+        /* チェッカーフラッグの回転アニメーション */
+        @keyframes waveFlagLeft {
+            0%, 100% { transform: rotate(-25deg) scale(1.1); }
+            50% { transform: rotate(35deg) scale(1.1); }
+        }
+        @keyframes waveFlagRight {
+            0%, 100% { transform: rotate(25deg) scaleX(-1) scale(1.1); }
+            50% { transform: rotate(-35deg) scaleX(-1) scale(1.1); }
+        }
+        .animate-flag-left {
+            animation: waveFlagLeft 0.6s infinite ease-in-out;
+            transform-origin: bottom left;
+        }
+        .animate-flag-right {
+            animation: waveFlagRight 0.6s infinite ease-in-out;
+            transform-origin: bottom right;
+        }
+
+        /* シャンパンの揺れアニメーション */
+        @keyframes champagneShake {
+            0%, 100% { transform: rotate(-15deg) scaleX(-1) translateY(0); }
+            50% { transform: rotate(-22deg) scaleX(-1) translateY(-6px); }
+        }
+        @keyframes champagneShakeRight {
+            0%, 100% { transform: rotate(15deg) translateY(0); }
+            50% { transform: rotate(22deg) translateY(-6px); }
+        }
+        .animate-champagne-left {
+            animation: champagneShake 0.3s infinite ease-in-out;
+        }
+        .animate-champagne-right {
+            animation: champagneShakeRight 0.3s infinite ease-in-out;
+        }
+
+        /* 選択肢ボタンのスタイル */
+        .choice-btn {
+            background-color: #ffffff;
+            color: #1e293b;
+            border: 4px solid #0f172a;
+            box-shadow: 0 6px 0 #0f172a;
+            transition: transform 0.05s;
+        }
+        .choice-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #0f172a;
+        }
+        /* 誤答時の色反転スタイル */
+        .choice-btn-inverted {
+            background-color: #0f172a !important;
+            color: #ffffff !important;
+            border-color: #ffffff !important;
+            box-shadow: 0 4px 0 #ffffff !important;
+        }
+    </style>
+</head>
+<body class="bg-title-gradient text-white">
+
+    <!-- ==================== 1. タイトル画面 ==================== -->
+    <div id="screen-title" class="w-full h-full flex flex-col items-center justify-between py-8 px-4">
+        <div class="text-center mt-4">
+            <h1 class="font-title text-3xl sm:text-5xl md:text-6xl text-white leading-tight mb-2">
+                たしざん早おし
+            </h1>
+            <h2 class="font-title text-2xl sm:text-4xl md:text-5xl text-yellow-300 leading-tight">
+                20もんタイムトライアル
+            </h2>
+        </div>
+
+        <!-- ハイスコア表示エリア -->
+        <div class="flex flex-col items-center w-full max-w-xl my-auto">
+            <p class="text-xl sm:text-2xl font-black text-blue-200 mb-3 tracking-widest">
+                あなたのハイスコア
+            </p>
+            <!-- デジタル表示枠 -->
+            <div id="title-highscore-box" class="digital-display-box digital-unplayed rounded-2xl px-4 py-4 sm:px-8 sm:py-6 flex items-center justify-center text-3xl sm:text-5xl md:text-6xl font-bold">
+                <span class="digital-digit" id="hs-m1">8</span>
+                <span class="digital-digit" id="hs-m2">8</span>
+                <span class="digital-sep mx-1">:</span>
+                <span class="digital-digit" id="hs-s1">8</span>
+                <span class="digital-digit" id="hs-s2">8</span>
+                <span class="digital-sep mx-1">.</span>
+                <span class="digital-digit" id="hs-ms1">8</span>
+                <span class="digital-digit" id="hs-ms2">8</span>
+            </div>
+            <p id="title-record-hint" class="text-sm text-blue-300 mt-3 opacity-80">
+                ※まだ記録がありません（クリアすると自動で保存されます）
+            </p>
+        </div>
+
+        <!-- スタートボタン -->
+        <div class="mb-6">
+            <button id="btn-start" class="bg-gradient-to-b from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-white font-title text-3xl sm:text-4xl px-12 py-5 rounded-full border-4 border-white shadow-[0_8px_0_#7f1d1d,0_15px_25px_rgba(0,0,0,0.6)] active:translate-y-1 active:shadow-[0_4px_0_#7f1d1d] transition-all cursor-pointer">
+                スタート
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 2. スタートシグナル演出オーバーレイ ==================== -->
+    <div id="overlay-signal" class="fixed inset-0 bg-black/85 z-40 hidden flex-col items-center justify-center p-4">
+        <div class="bg-white border-8 border-zinc-800 rounded-3xl p-6 sm:p-10 shadow-2xl flex flex-col items-center">
+            <!-- 5連F1スタートシグナル（5ユニット × 縦4ランプ） -->
+            <div class="flex items-center justify-center gap-2 sm:gap-3">
+                <!-- 1列目 -->
+                <div class="signal-unit">
+                    <div class="signal-lamp"></div>
+                    <div class="signal-lamp"></div>
+                    <div id="lamp-c1-r3" class="signal-lamp"></div>
+                    <div id="lamp-c1-r4" class="signal-lamp"></div>
+                </div>
+                <!-- 2列目 -->
+                <div class="signal-unit">
+                    <div class="signal-lamp"></div>
+                    <div class="signal-lamp"></div>
+                    <div id="lamp-c2-r3" class="signal-lamp"></div>
+                    <div id="lamp-c2-r4" class="signal-lamp"></div>
+                </div>
+                <!-- 3列目 -->
+                <div class="signal-unit">
+                    <div class="signal-lamp"></div>
+                    <div class="signal-lamp"></div>
+                    <div id="lamp-c3-r3" class="signal-lamp"></div>
+                    <div id="lamp-c3-r4" class="signal-lamp"></div>
+                </div>
+                <!-- 4列目 -->
+                <div class="signal-unit">
+                    <div class="signal-lamp"></div>
+                    <div class="signal-lamp"></div>
+                    <div id="lamp-c4-r3" class="signal-lamp"></div>
+                    <div id="lamp-c4-r4" class="signal-lamp"></div>
+                </div>
+                <!-- 5列目 -->
+                <div class="signal-unit">
+                    <div class="signal-lamp"></div>
+                    <div class="signal-lamp"></div>
+                    <div id="lamp-c5-r3" class="signal-lamp"></div>
+                    <div id="lamp-c5-r4" class="signal-lamp"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 3. レース（挑戦中）画面 ==================== -->
+    <div id="screen-race" class="w-full h-full bg-race-orange hidden flex-col justify-between">
+        
+        <!-- 最上部：背景スクロール＆20問ゲージ＆F1カーのキャンバス -->
+        <div class="w-full relative bg-sky-400 border-b-4 border-zinc-900 shadow-md" style="height: 22vh; min-height: 130px;">
+            <canvas id="race-bg-canvas" class="w-full h-full block"></canvas>
+            <!-- 現在の問題数バッジ -->
+            <div class="absolute top-2 left-3 bg-black/75 text-white px-3 py-1 rounded-full text-sm sm:text-base font-bold border border-white/40">
+                だい <span id="current-q-num" class="text-yellow-300 text-lg sm:text-xl">1</span> / 20 もん
+            </div>
+        </div>
+
+        <!-- 中央エリア：ストップウォッチ ＆ たし算問題 -->
+        <div class="flex-1 flex flex-col items-center justify-center px-4 py-2">
+            <!-- デジタルストップウォッチ -->
+            <div class="flex flex-col items-center mb-3 sm:mb-5">
+                <span class="text-zinc-900 font-black text-base sm:text-lg tracking-wider mb-1">タイム</span>
+                <div id="race-timer-box" class="digital-display-box digital-active rounded-xl px-3 py-2 sm:px-6 sm:py-3 flex items-center justify-center text-2xl sm:text-4xl md:text-5xl font-bold">
+                    <span class="digital-digit" id="tm-m1">0</span>
+                    <span class="digital-digit" id="tm-m2">0</span>
+                    <span class="digital-sep mx-1">:</span>
+                    <span class="digital-digit" id="tm-s1">0</span>
+                    <span class="digital-digit" id="tm-s2">0</span>
+                    <span class="digital-sep mx-1">.</span>
+                    <span class="digital-digit" id="tm-ms1">0</span>
+                    <span class="digital-digit" id="tm-ms2">0</span>
+                </div>
+            </div>
+
+            <!-- 繰り上がりのあるたし算問題 -->
+            <div class="bg-white/95 border-4 border-zinc-900 rounded-3xl px-8 py-4 sm:px-14 sm:py-6 shadow-xl my-1">
+                <div id="problem-text" class="font-black text-zinc-900 text-5xl sm:text-7xl md:text-8xl tracking-wider text-center" style="font-family: 'Orbitron', 'Zen Maru Gothic', sans-serif;">
+                    8 + 6 =
+                </div>
+            </div>
+        </div>
+
+        <!-- 下部エリア：5つの選択肢 ＆ リタイア・ピットインボタン -->
+        <div class="w-full max-w-3xl mx-auto px-3 pb-4 sm:pb-6 flex flex-col gap-4">
+            <!-- 5つの選択肢グリッド -->
+            <div id="choices-container" class="grid grid-cols-5 gap-2 sm:gap-4 w-full">
+                <button class="choice-btn rounded-2xl py-4 sm:py-6 text-2xl sm:text-4xl md:text-5xl font-black cursor-pointer" data-index="0">12</button>
+                <button class="choice-btn rounded-2xl py-4 sm:py-6 text-2xl sm:text-4xl md:text-5xl font-black cursor-pointer" data-index="1">14</button>
+                <button class="choice-btn rounded-2xl py-4 sm:py-6 text-2xl sm:text-4xl md:text-5xl font-black cursor-pointer" data-index="2">11</button>
+                <button class="choice-btn rounded-2xl py-4 sm:py-6 text-2xl sm:text-4xl md:text-5xl font-black cursor-pointer" data-index="3">13</button>
+                <button class="choice-btn rounded-2xl py-4 sm:py-6 text-2xl sm:text-4xl md:text-5xl font-black cursor-pointer" data-index="4">16</button>
+            </div>
+
+            <!-- 操作ボタン（リタイア / ピットイン） -->
+            <div class="flex items-center justify-center gap-4 sm:gap-8 mt-1">
+                <button id="btn-retire" class="bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-base sm:text-xl px-6 py-3 rounded-xl border-2 border-white shadow-md active:translate-y-0.5 cursor-pointer">
+                    リタイア
+                </button>
+                <button id="btn-pitin" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-base sm:text-xl px-6 py-3 rounded-xl border-2 border-white shadow-md active:translate-y-0.5 cursor-pointer">
+                    ピットイン
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. ピットイン（レースちゅうだん）オーバーレイ ==================== -->
+    <div id="overlay-pitin" class="fixed inset-0 bg-black/80 z-50 hidden flex-col items-center justify-center p-4">
+        <!-- 30度傾いたデカい文字枠 -->
+        <div class="pit-in-banner bg-yellow-400 border-8 border-zinc-900 rounded-3xl px-8 py-6 sm:px-14 sm:py-10 mb-16">
+            <p class="font-title text-4xl sm:text-6xl md:text-7xl text-zinc-900 whitespace-nowrap">
+                レースちゅうだん
+            </p>
+        </div>
+
+        <button id="btn-resume" class="bg-gradient-to-b from-green-500 to-green-700 hover:from-green-400 hover:to-green-600 text-white font-black text-xl sm:text-3xl px-8 py-5 rounded-full border-4 border-white shadow-2xl active:translate-y-1 cursor-pointer z-10">
+            つづけるときはここをタップ
+        </button>
+    </div>
+
+    <!-- ==================== 5. リタイア確認モーダル ==================== -->
+    <div id="overlay-retire" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
+        <div class="bg-zinc-900 border-4 border-white rounded-3xl p-6 sm:p-10 max-w-md w-full text-center shadow-2xl">
+            <p class="font-black text-2xl sm:text-3xl text-white mb-8">
+                リタイヤしますか？
+            </p>
+            <div class="flex justify-center gap-6">
+                <button id="btn-retire-yes" class="bg-red-600 hover:bg-red-500 text-white font-bold text-xl sm:text-2xl px-8 py-3 rounded-2xl border-2 border-white shadow-lg cursor-pointer">
+                    はい
+                </button>
+                <button id="btn-retire-no" class="bg-zinc-600 hover:bg-zinc-500 text-white font-bold text-xl sm:text-2xl px-8 py-3 rounded-2xl border-2 border-white shadow-lg cursor-pointer">
+                    いいえ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 6. ゴール（クリア演出）オーバーレイ ==================== -->
+    <div id="overlay-goal" class="fixed inset-0 bg-black/85 z-50 hidden flex-col items-center justify-between py-8 px-4 overflow-hidden cursor-pointer">
+        <!-- 花火・紙吹雪・シャンパンの泡描画用キャンバス -->
+        <canvas id="celebration-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+        <!-- ハイスコア時のみ表示される左右のチェッカーフラッグ -->
+        <div id="goal-flags" class="hidden fixed top-6 inset-x-4 sm:inset-x-12 flex justify-between pointer-events-none z-10">
+            <!-- 左チェッカーフラッグ SVG -->
+            <svg class="w-20 h-20 sm:w-32 sm:h-32 animate-flag-left" viewBox="0 0 100 100">
+                <rect x="10" y="10" width="6" height="85" fill="#d4d4d8" rx="3"/>
+                <g transform="translate(16, 12)">
+                    <rect x="0" y="0" width="70" height="45" fill="#ffffff" stroke="#000" stroke-width="2"/>
+                    <rect x="0" y="0" width="14" height="15" fill="#000"/>
+                    <rect x="28" y="0" width="14" height="15" fill="#000"/>
+                    <rect x="56" y="0" width="14" height="15" fill="#000"/>
+                    <rect x="14" y="15" width="14" height="15" fill="#000"/>
+                    <rect x="42" y="15" width="14" height="15" fill="#000"/>
+                    <rect x="0" y="30" width="14" height="15" fill="#000"/>
+                    <rect x="28" y="30" width="14" height="15" fill="#000"/>
+                    <rect x="56" y="30" width="14" height="15" fill="#000"/>
+                </g>
+            </svg>
+            <!-- 右チェッカーフラッグ SVG -->
+            <svg class="w-20 h-20 sm:w-32 sm:h-32 animate-flag-right" viewBox="0 0 100 100">
+                <rect x="10" y="10" width="6" height="85" fill="#d4d4d8" rx="3"/>
+                <g transform="translate(16, 12)">
+                    <rect x="0" y="0" width="70" height="45" fill="#ffffff" stroke="#000" stroke-width="2"/>
+                    <rect x="0" y="0" width="14" height="15" fill="#000"/>
+                    <rect x="28" y="0" width="14" height="15" fill="#000"/>
+                    <rect x="56" y="0" width="14" height="15" fill="#000"/>
+                    <rect x="14" y="15" width="14" height="15" fill="#000"/>
+                    <rect x="42" y="15" width="14" height="15" fill="#000"/>
+                    <rect x="0" y="30" width="14" height="15" fill="#000"/>
+                    <rect x="28" y="30" width="14" height="15" fill="#000"/>
+                    <rect x="56" y="30" width="14" height="15" fill="#000"/>
+                </g>
+            </svg>
+        </div>
+
+        <!-- 中央の祝福メッセージ＆タイム結果 -->
+        <div class="relative z-20 flex flex-col items-center my-auto text-center">
+            <div id="goal-badge" class="font-title text-4xl sm:text-6xl md:text-7xl text-yellow-300 mb-4 drop-shadow-[0_5px_15px_rgba(250,204,21,0.8)]">
+                NEW RECORD!!
+            </div>
+            <p id="goal-subtext" class="text-xl sm:text-3xl font-black text-white mb-6">
+                20もん クリア おめでとう！
+            </p>
+
+            <!-- クリアタイム表示 -->
+            <div class="digital-display-box digital-active rounded-2xl px-6 py-4 sm:px-10 sm:py-6 flex items-center justify-center text-3xl sm:text-5xl md:text-6xl font-bold mb-6">
+                <span class="digital-digit" id="gl-m1">0</span>
+                <span class="digital-digit" id="gl-m2">0</span>
+                <span class="digital-sep mx-1">:</span>
+                <span class="digital-digit" id="gl-s1">0</span>
+                <span class="digital-digit" id="gl-s2">0</span>
+                <span class="digital-sep mx-1">.</span>
+                <span class="digital-digit" id="gl-ms1">0</span>
+                <span class="digital-digit" id="gl-ms2">0</span>
+            </div>
+        </div>
+
+        <!-- ハイスコア時のみ表示される画面両側のシャンパンボトル -->
+        <div id="goal-champagne" class="hidden fixed bottom-16 inset-x-4 sm:inset-x-16 flex justify-between pointer-events-none z-10">
+            <!-- 左シャンパンボトル -->
+            <div class="text-6xl sm:text-8xl animate-champagne-left" id="champagne-left">🍾</div>
+            <!-- 右シャンパンボトル -->
+            <div class="text-6xl sm:text-8xl animate-champagne-right" id="champagne-right">🍾</div>
+        </div>
+
+        <!-- 戻る案内 -->
+        <div class="relative z-20 text-white/90 font-bold text-lg sm:text-2xl animate-pulse bg-black/50 px-6 py-2 rounded-full">
+            がめんのどこかをタップするとタイトルにもどります
+        </div>
+    </div>
+
+    <script>
+        // ==================== グローバル状態・DOM参照 ====================
+        const STORAGE_KEY = 'tashizan_20_f1_highscore_ms';
+        let highScoreMs = null;
+        let gameState = 'TITLE'; // 'TITLE', 'SIGNAL', 'RACING', 'PENALTY', 'PAUSED', 'GOAL'
+        let elapsedMs = 0;
+        let lastFrameTime = 0;
+        let mainLoopId = null;
+        let signalTimeouts = [];
+        let penaltyIntervals = [];
+
+        const screenTitle = document.getElementById('screen-title');
+        const screenRace = document.getElementById('screen-race');
+        const overlaySignal = document.getElementById('overlay-signal');
+        const overlayPitin = document.getElementById('overlay-pitin');
+        const overlayRetire = document.getElementById('overlay-retire');
+        const overlayGoal = document.getElementById('overlay-goal');
+        let choiceButtons = Array.from(document.querySelectorAll('.choice-btn'));
+
+        // ==================== デジタル時計表示ユーティリティ ====================
+        function updateDigitalClock(prefix, ms) {
+            const totalCentis = Math.floor(ms / 10);
+            const centis = totalCentis % 100;
+            const totalSeconds = Math.floor(totalCentis / 100);
+            const seconds = totalSeconds % 60;
+            const minutes = Math.min(99, Math.floor(totalSeconds / 60));
+
+            const mStr = String(minutes).padStart(2, '0');
+            const sStr = String(seconds).padStart(2, '0');
+            const msStr = String(centis).padStart(2, '0');
+
+            document.getElementById(`${prefix}-m1`).textContent = mStr[0];
+            document.getElementById(`${prefix}-m2`).textContent = mStr[1];
+            document.getElementById(`${prefix}-s1`).textContent = sStr[0];
+            document.getElementById(`${prefix}-s2`).textContent = sStr[1];
+            document.getElementById(`${prefix}-ms1`).textContent = msStr[0];
+            document.getElementById(`${prefix}-ms2`).textContent = msStr[1];
+        }
+
+        // ==================== ハイスコアの自動セーブ＆ロード ====================
+        function loadHighScore() {
+            const box = document.getElementById('title-highscore-box');
+            const hint = document.getElementById('title-record-hint');
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved !== null && !isNaN(parseInt(saved, 10))) {
+                    highScoreMs = parseInt(saved, 10);
+                    box.classList.remove('digital-unplayed');
+                    box.classList.add('digital-active');
+                    updateDigitalClock('hs', highScoreMs);
+                    hint.textContent = 'ベストタイム更新をめざそう！';
+                } else {
+                    highScoreMs = null;
+                    box.classList.remove('digital-active');
+                    box.classList.add('digital-unplayed');
+                    ['hs-m1', 'hs-m2', 'hs-s1', 'hs-s2', 'hs-ms1', 'hs-ms2'].forEach(id => {
+                        document.getElementById(id).textContent = '8';
+                    });
+                    hint.textContent = '※まだ記録がありません（クリアすると自動で保存されます）';
+                }
+            } catch (e) {
+                console.warn('Storage access failed:', e);
+            }
+        }
+
+        function saveHighScore(ms) {
+            highScoreMs = ms;
+            try {
+                localStorage.setItem(STORAGE_KEY, String(ms));
+            } catch (e) {
+                console.warn('Storage save failed:', e);
+            }
+        }
+
+        // ==================== Web Audio API サウンドエンジン ====================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.bgmTimer = null;
+                this.bgmStep = 0;
+                this.isBgmPlaying = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            // F1スタートシグナル音（ポッ＝440Hz、ポーン＝880Hz）
+            playSignalTone(isGo) {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(isGo ? 880 : 440, now);
+
+                const duration = isGo ? 0.65 : 0.22;
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            // 正解音（ピンポン）
+            playCorrect() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const notes = [987.77, 783.99]; // B5 -> G5
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                    gain.gain.setValueAtTime(0.22, now + idx * 0.09);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.09);
+                    osc.stop(now + idx * 0.09 + 0.25);
+                });
+            }
+
+            // 誤答時のクラッシュ音
+            playCrash() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const bufferSize = this.ctx.sampleRate * 0.45;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.15));
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(800, now);
+                filter.frequency.linearRampToValueAtTime(120, now + 0.45);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.45, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            // F1テーマ曲「TRUTH」風シンセBGMループ
+            startBGM() {
+                this.init();
+                this.stopBGM();
+                this.isBgmPlaying = true;
+
+                // T-SQUARE「TRUTH」の象徴的なメロディモチーフ（周波数Hzと長さ）
+                const melody = [
+                    // メインリフ前半
+                    { f: 659.25, d: 1 }, { f: 0, d: 1 }, { f: 659.25, d: 1 }, { f: 739.99, d: 1 },
+                    { f: 783.99, d: 2 }, { f: 659.25, d: 2 },
+                    { f: 587.33, d: 1 }, { f: 659.25, d: 1 }, { f: 493.88, d: 2 },
+                    { f: 0, d: 4 },
+                    // メインリフ後半
+                    { f: 659.25, d: 1 }, { f: 0, d: 1 }, { f: 659.25, d: 1 }, { f: 739.99, d: 1 },
+                    { f: 783.99, d: 2 }, { f: 987.77, d: 2 },
+                    { f: 880.00, d: 1 }, { f: 783.99, d: 1 }, { f: 739.99, d: 2 },
+                    { f: 659.25, d: 4 },
+                    // サビ盛り上がり
+                    { f: 987.77, d: 2 }, { f: 880.00, d: 1 }, { f: 987.77, d: 1 },
+                    { f: 1174.66, d: 2 }, { f: 987.77, d: 2 },
+                    { f: 880.00, d: 1 }, { f: 783.99, d: 1 }, { f: 739.99, d: 2 },
+                    { f: 783.99, d: 2 }, { f: 880.00, d: 2 },
+                    { f: 987.77, d: 3 }, { f: 880.00, d: 1 },
+                    { f: 783.99, d: 2 }, { f: 659.25, d: 2 },
+                    { f: 739.99, d: 4 }, { f: 0, d: 4 }
+                ];
+
+                const bassLine = [164.81, 164.81, 196.00, 196.00, 146.83, 146.83, 123.47, 146.83];
+                const stepMs = 115;
+
+                const playStep = () => {
+                    if (!this.isBgmPlaying) return;
+                    const now = this.ctx.currentTime;
+                    const note = melody[this.bgmStep % melody.length];
+
+                    // リードシンセ（EWI風）
+                    if (note.f > 0) {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(note.f, now);
+
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = 'lowpass';
+                        filter.frequency.setValueAtTime(2400, now);
+
+                        const dur = (note.d * stepMs) / 1000 * 0.9;
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+                        osc.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + dur);
+                    }
+
+                    // 疾走感のあるベース音
+                    const bassFreq = bassLine[this.bgmStep % bassLine.length];
+                    const bOsc = this.ctx.createOscillator();
+                    const bGain = this.ctx.createGain();
+                    bOsc.type = 'triangle';
+                    bOsc.frequency.setValueAtTime(bassFreq, now);
+                    bGain.gain.setValueAtTime(0.11, now);
+                    bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                    bOsc.connect(bGain);
+                    bGain.connect(this.ctx.destination);
+                    bOsc.start(now);
+                    bOsc.stop(now + 0.1);
+
+                    this.bgmStep++;
+                    this.bgmTimer = setTimeout(playStep, stepMs);
+                };
+
+                playStep();
+            }
+
+            stopBGM() {
+                this.isBgmPlaying = false;
+                if (this.bgmTimer) {
+                    clearTimeout(this.bgmTimer);
+                    this.bgmTimer = null;
+                }
+            }
+
+            // ハイスコア時の豪華演出音（ファンファーレ＋指笛＋花火ヒュードドン）
+            playGrandCelebration() {
+                this.init();
+                const now = this.ctx.currentTime;
+
+                // 1. ファンファーレ
+                const fanfare = [
+                    { f: 523.25, t: 0.0, d: 0.15 },
+                    { f: 659.25, t: 0.15, d: 0.15 },
+                    { f: 783.99, t: 0.30, d: 0.15 },
+                    { f: 1046.50, t: 0.45, d: 0.55 },
+                    { f: 783.99, t: 1.05, d: 0.18 },
+                    { f: 1046.50, t: 1.25, d: 0.85 }
+                ];
+                fanfare.forEach(n => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(n.f, now + n.t);
+                    gain.gain.setValueAtTime(0.14, now + n.t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + n.t);
+                    osc.stop(now + n.t + n.d);
+                });
+
+                // 2. 指笛（ヒューイッ！）
+                const whistle = this.ctx.createOscillator();
+                const wGain = this.ctx.createGain();
+                whistle.type = 'sine';
+                whistle.frequency.setValueAtTime(1600, now + 0.7);
+                whistle.frequency.exponentialRampToValueAtTime(2900, now + 0.95);
+                whistle.frequency.exponentialRampToValueAtTime(2200, now + 1.15);
+                wGain.gain.setValueAtTime(0.001, now + 0.7);
+                wGain.gain.linearRampToValueAtTime(0.16, now + 0.8);
+                wGain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+                whistle.connect(wGain);
+                wGain.connect(this.ctx.destination);
+                whistle.start(now + 0.7);
+                whistle.stop(now + 1.25);
+
+                // 3. 花火（ヒュ〜……ドドン！）
+                const launch = this.ctx.createOscillator();
+                const lGain = this.ctx.createGain();
+                launch.type = 'sine';
+                launch.frequency.setValueAtTime(500, now + 1.3);
+                launch.frequency.exponentialRampToValueAtTime(1800, now + 1.9);
+                lGain.gain.setValueAtTime(0.08, now + 1.3);
+                lGain.gain.exponentialRampToValueAtTime(0.001, now + 1.95);
+                launch.connect(lGain);
+                lGain.connect(this.ctx.destination);
+                launch.start(now + 1.3);
+                launch.stop(now + 1.95);
+
+                setTimeout(() => {
+                    if (gameState === 'GOAL') this.playCrash();
+                }, 1950);
+            }
+
+            // 通常クリア時のほどほどの祝福音
+            playNormalClear() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((f, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(f, now + i * 0.14);
+                    gain.gain.setValueAtTime(0.18, now + i * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.4);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.14);
+                    osc.stop(now + i * 0.14 + 0.4);
+                });
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // ==================== 問題生成＆出題管理クラス ====================
+        class QuizManager {
+            constructor() {
+                this.allProblems = [];
+                // 1桁＋1桁で答えが11以上になる繰り上がりのたし算リストを作成
+                for (let a = 2; a <= 9; a++) {
+                    for (let b = 2; b <= 9; b++) {
+                        if (a + b >= 11) {
+                            this.allProblems.push({ a, b, ans: a + b });
+                        }
+                    }
+                }
+                this.reset();
+            }
+
+            reset() {
+                this.currentQuestionIndex = 0;
+                this.currentProblem = null;
+                this.lastProblemKey = '';
+                this.retryQueue = []; // 間違えた問題を数問後に再出題するためのキュー
+                this.choices = [];
+                this.lastClickedIndex = -1;
+                this.consecutiveSamePosCount = 0;
+                this.correctRankHistory = []; // 正答が5個中何番目に大きいかの偏り防止用
+            }
+
+            registerMistake() {
+                if (!this.currentProblem) return;
+                // 2〜4問後に同じ問題を再出題するように予約
+                const delay = Math.floor(Math.random() * 3) + 2;
+                const targetIndex = this.currentQuestionIndex + delay;
+                if (targetIndex < 20) {
+                    this.retryQueue.push({
+                        targetIndex,
+                        problem: { ...this.currentProblem }
+                    });
+                }
+            }
+
+            nextQuestion() {
+                let selected = null;
+
+                // 再出題キューに現在の問題番号に該当するものがあるか確認
+                const retryIdx = this.retryQueue.findIndex(item => item.targetIndex <= this.currentQuestionIndex);
+                if (retryIdx !== -1) {
+                    const candidate = this.retryQueue[retryIdx].problem;
+                    const key = `${candidate.a}+${candidate.b}`;
+                    if (key !== this.lastProblemKey) {
+                        selected = candidate;
+                        this.retryQueue.splice(retryIdx, 1);
+                    }
+                }
+
+                // なければ全問題から直前と同じ問題にならないようランダム選出
+                if (!selected) {
+                    let candidates = this.allProblems.filter(p => `${p.a}+${p.b}` !== this.lastProblemKey);
+                    selected = candidates[Math.floor(Math.random() * candidates.length)];
+                }
+
+                this.currentProblem = selected;
+                this.lastProblemKey = `${selected.a}+${selected.b}`;
+                this.choices = this.generateChoices(selected.ans, -1);
+                return selected;
+            }
+
+            // 5つの選択肢を生成（5つのうち大きい方から3番目ばかりが正答にならないよう制御）
+            generateChoices(correctAns, avoidButtonIndex) {
+                // 正答の順位（0:最大 〜 4:最小）を決定。直近2回連続で真ん中(rank=2)なら避ける
+                const recentAllMiddle = this.correctRankHistory.length >= 2 &&
+                    this.correctRankHistory.slice(-2).every(r => r === 2);
+
+                let targetRank;
+                do {
+                    targetRank = Math.floor(Math.random() * 5);
+                } while (recentAllMiddle && targetRank === 2);
+
+                this.correctRankHistory.push(targetRank);
+
+                // targetRank に応じて、正答より大きい誤答を targetRank 個、小さい誤答を (4 - targetRank) 個作る
+                const largerCount = targetRank;
+                const smallerCount = 4 - targetRank;
+
+                const largerSet = new Set();
+                let stepUp = 1;
+                while (largerSet.size < largerCount) {
+                    largerSet.add(correctAns + stepUp);
+                    stepUp++;
+                }
+
+                const smallerSet = new Set();
+                let stepDown = 1;
+                while (smallerSet.size < smallerCount) {
+                    if (correctAns - stepDown >= 2) {
+                        smallerSet.add(correctAns - stepDown);
+                    } else {
+                        // 万が一2未満になる場合は大きい側で補填
+                        largerSet.add(correctAns + stepUp);
+                        stepUp++;
+                    }
+                    stepDown++;
+                }
+
+                const pool = [correctAns, ...largerSet, ...smallerSet];
+
+                // シャッフル配置（avoidButtonIndex が指定されている場合はそこに正答を置かない）
+                let shuffled;
+                let attempts = 0;
+                do {
+                    shuffled = [...pool];
+                    for (let i = shuffled.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                    }
+                    attempts++;
+                } while (avoidButtonIndex !== -1 && shuffled[avoidButtonIndex] === correctAns && attempts < 20);
+
+                return shuffled;
+            }
+        }
+
+        const quiz = new QuizManager();
+
+        // ==================== 背景スクロール＆F1カー＆20問ゲージ描画 ====================
+        class RaceBackgroundRenderer {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.scrollX = 0;
+                this.progress = 0; // 0 〜 20
+                this.isRunning = false;
+                this.clouds = [
+                    { x: 0.15, y: 0.22, s: 1.0 },
+                    { x: 0.55, y: 0.15, s: 0.8 },
+                    { x: 0.85, y: 0.28, s: 1.1 }
+                ];
+            }
+
+            resize() {
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                this.canvas.width = rect.width;
+                this.canvas.height = rect.height;
+                this.draw();
+            }
+
+            setProgress(p) {
+                this.progress = Math.min(20, Math.max(0, p));
+            }
+
+            update(dt) {
+                if (!this.isRunning) return;
+                this.scrollX += dt * 420; // 背景スクロール速度
+                this.clouds.forEach(c => {
+                    c.x -= dt * 0.04 * c.s;
+                    if (c.x < -0.2) c.x = 1.2;
+                });
+            }
+
+            draw() {
+                const ctx = this.ctx;
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+                if (w === 0 || h === 0) return;
+
+                // 1. スカイブルーの空
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+                skyGrad.addColorStop(0, '#0284c7');
+                skyGrad.addColorStop(1, '#7dd3fc');
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // 2. 空に浮かぶ雲
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                this.clouds.forEach(c => {
+                    const cx = c.x * w;
+                    const cy = c.y * h;
+                    const r = 14 * c.s;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.arc(cx + r * 0.9, cy - r * 0.2, r * 0.85, 0, Math.PI * 2);
+                    ctx.arc(cx + r * 1.7, cy + r * 0.1, r * 0.75, 0, Math.PI * 2);
+                    ctx.arc(cx - r * 0.8, cy + r * 0.15, r * 0.7, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // 3. 後ろに流れる山々（パララックス）
+                const groundY = h * 0.62;
+                const mountainW = 160;
+                const mOffset = (this.scrollX * 0.25) % mountainW;
+                ctx.fillStyle = '#15803d';
+                for (let x = -mountainW; x < w + mountainW; x += mountainW) {
+                    const mx = x - mOffset;
+                    ctx.beginPath();
+                    ctx.moveTo(mx, groundY);
+                    ctx.lineTo(mx + mountainW * 0.5, groundY - h * 0.34);
+                    ctx.lineTo(mx + mountainW, groundY);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // 山の雪冠
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.beginPath();
+                    ctx.moveTo(mx + mountainW * 0.5, groundY - h * 0.34);
+                    ctx.lineTo(mx + mountainW * 0.36, groundY - h * 0.24);
+                    ctx.lineTo(mx + mountainW * 0.64, groundY - h * 0.24);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.fillStyle = '#15803d';
+                }
+
+                // 4. 流れる地面（黒と灰色のストライプ）
+                const stripeW = 48;
+                const gOffset = this.scrollX % (stripeW * 2);
+                ctx.fillStyle = '#18181b'; // 黒
+                ctx.fillRect(0, groundY, w, h - groundY);
+
+                ctx.fillStyle = '#52525b'; // 灰色
+                for (let x = -stripeW * 2; x < w + stripeW * 2; x += stripeW * 2) {
+                    ctx.fillRect(x - gOffset, groundY, stripeW, h - groundY);
+                }
+
+                // 5. 20問進捗ゲージ（0〜20の目盛り）
+                const marginX = Math.max(24, w * 0.06);
+                const gaugeStartX = marginX;
+                const gaugeEndX = w - marginX;
+                const gaugeWidth = gaugeEndX - gaugeStartX;
+                const gaugeY = h * 0.83;
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(gaugeStartX, gaugeY);
+                ctx.lineTo(gaugeEndX, gaugeY);
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 12px Orbitron, sans-serif';
+                ctx.textAlign = 'center';
+
+                for (let i = 0; i <= 20; i++) {
+                    const tx = gaugeStartX + (gaugeWidth * i) / 20;
+                    const isMajor = (i % 5 === 0);
+                    const tickH = isMajor ? 10 : 5;
+                    ctx.beginPath();
+                    ctx.moveTo(tx, gaugeY - tickH);
+                    ctx.lineTo(tx, gaugeY + tickH);
+                    ctx.stroke();
+
+                    if (isMajor && i > 0) {
+                        ctx.fillText(String(i), tx, gaugeY + 21);
+                    }
+                }
+
+                // 6. ゲージ上を走るF1カー（縦横2倍サイズ、車の前方が現在位置を指す）
+                const targetX = gaugeStartX + (gaugeWidth * this.progress) / 20;
+                const bounce = this.isRunning ? Math.sin(this.scrollX * 0.15) * 1.5 : 0;
+                this.drawF1Car(ctx, targetX, gaugeY - 4 + bounce);
+            }
+
+            // F1カーイラスト描画（frontX がフロントウイング先端）
+            drawF1Car(ctx, frontX, wheelBottomY) {
+                ctx.save();
+                // 車の前方（右端）が frontX に一致するように左へオフセットして描画（縦横2倍スケール）
+                const scale = 2.0;
+                const carLength = 56 * scale;
+                ctx.translate(frontX - carLength, wheelBottomY);
+                ctx.scale(scale, scale);
+
+                // リアウイング
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(2, -22, 6, 12);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, -24, 10, 3);
+
+                // ボディ本体（真っ赤なF1マシン）
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.moveTo(6, -8);
+                ctx.lineTo(18, -16);
+                ctx.lineTo(34, -14);
+                ctx.lineTo(54, -7);
+                ctx.lineTo(54, -4);
+                ctx.lineTo(6, -4);
+                ctx.closePath();
+                ctx.fill();
+
+                // ドライバーのヘルメット＆コクピット
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(22, -16, 10, 4);
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.arc(26, -17, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // フロントウイング（先端が x = 56 -> 変換後 frontX）
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(48, -6, 8, 3);
+
+                // 後輪・前輪タイヤ
+                const drawWheel = (wx, wy, r) => {
+                    ctx.fillStyle = '#09090b';
+                    ctx.beginPath();
+                    ctx.arc(wx, wy, r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#a1a1aa';
+                    ctx.beginPath();
+                    ctx.arc(wx, wy, r * 0.45, 0, Math.PI * 2);
+                    ctx.fill();
+                };
+                drawWheel(13, -6, 6);
+                drawWheel(43, -5, 5);
+
+                ctx.restore();
+            }
+        }
+
+        const raceRenderer = new RaceBackgroundRenderer(document.getElementById('race-bg-canvas'));
+        window.addEventListener('resize', () => {
+            if (gameState !== 'TITLE') {
+                raceRenderer.resize();
+            }
+        });
+
+        // ==================== ゴール祝福演出（花火・紙吹雪・シャンパンの泡） ====================
+        class CelebrationEffect {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.particles = [];
+                this.animId = null;
+                this.isGrand = false;
+                this.fireworkTimer = 0;
+            }
+
+            start(isGrand) {
+                this.stop();
+                this.isGrand = isGrand;
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+                this.particles = [];
+
+                // 紙吹雪の初期生成
+                const confettiCount = isGrand ? 140 : 45;
+                const colors = ['#facc15', '#ef4444', '#3b82f6', '#22c55e', '#ec4899', '#ffffff'];
+                for (let i = 0; i < confettiCount; i++) {
+                    this.particles.push({
+                        type: 'confetti',
+                        x: Math.random() * this.canvas.width,
+                        y: Math.random() * this.canvas.height - this.canvas.height,
+                        vx: (Math.random() - 0.5) * 3,
+                        vy: Math.random() * 3 + 2,
+                        size: Math.random() * 8 + 5,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        angle: Math.random() * Math.PI * 2,
+                        spin: (Math.random() - 0.5) * 0.15
+                    });
+                }
+
+                if (isGrand) {
+                    this.spawnFirework();
+                }
+
+                const loop = () => {
+                    this.updateAndDraw();
+                    this.animId = requestAnimationFrame(loop);
+                };
+                this.animId = requestAnimationFrame(loop);
+            }
+
+            spawnFirework() {
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+                const fx = w * (0.2 + Math.random() * 0.6);
+                const fy = h * (0.15 + Math.random() * 0.35);
+                const hue = Math.floor(Math.random() * 360);
+
+                for (let i = 0; i < 65; i++) {
+                    const angle = (Math.PI * 2 * i) / 65;
+                    const speed = Math.random() * 5 + 2;
+                    this.particles.push({
+                        type: 'spark',
+                        x: fx,
+                        y: fy,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1.0,
+                        color: `hsl(${hue}, 100%, 65%)`
+                    });
+                }
+            }
+
+            updateAndDraw() {
+                const ctx = this.ctx;
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                if (this.isGrand) {
+                    this.fireworkTimer++;
+                    if (this.fireworkTimer % 45 === 0) {
+                        this.spawnFirework();
+                    }
+
+                    // 画面両側のシャンパンボトルからシュワシュワ吹き出す泡
+                    for (let side = 0; side < 2; side++) {
+                        const originX = side === 0 ? w * 0.12 : w * 0.88;
+                        const originY = h * 0.78;
+                        const dirX = side === 0 ? 1 : -1;
+                        for (let b = 0; b < 3; b++) {
+                            this.particles.push({
+                                type: 'bubble',
+                                x: originX,
+                                y: originY,
+                                vx: dirX * (Math.random() * 6 + 3),
+                                vy: -(Math.random() * 7 + 4),
+                                r: Math.random() * 5 + 2,
+                                alpha: 0.95
+                            });
+                        }
+                    }
+                }
+
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    if (p.type === 'confetti') {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.angle += p.spin;
+                        if (p.y > h + 20) {
+                            p.y = -20;
+                            p.x = Math.random() * w;
+                        }
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.angle);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+                        ctx.restore();
+                    } else if (p.type === 'spark') {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += 0.08;
+                        p.alpha -= 0.018;
+                        if (p.alpha <= 0) {
+                            this.particles.splice(i, 1);
+                            continue;
+                        }
+                        ctx.save();
+                        ctx.globalAlpha = p.alpha;
+                        ctx.fillStyle = p.color;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    } else if (p.type === 'bubble') {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += 0.22; // 重力で弧を描く
+                        p.alpha -= 0.022;
+                        if (p.alpha <= 0) {
+                            this.particles.splice(i, 1);
+                            continue;
+                        }
+                        ctx.save();
+                        ctx.globalAlpha = p.alpha;
+                        ctx.fillStyle = '#fef9c3';
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+            }
+
+            stop() {
+                if (this.animId) {
+                    cancelAnimationFrame(this.animId);
+                    this.animId = null;
+                }
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            }
+        }
+
+        const celebration = new CelebrationEffect(document.getElementById('celebration-canvas'));
+
+        /**
+         * F1スタートシグナル演出（5連シグナル＋ブラックアウト方式）
+         */
+        function startSignalSequence() {
+            gameState = 'SIGNAL';
+            overlaySignal.classList.remove('hidden');
+            overlaySignal.classList.add('flex');
+
+            const cols = [
+                [document.getElementById('lamp-c1-r3'), document.getElementById('lamp-c1-r4')],
+                [document.getElementById('lamp-c2-r3'), document.getElementById('lamp-c2-r4')],
+                [document.getElementById('lamp-c3-r3'), document.getElementById('lamp-c3-r4')],
+                [document.getElementById('lamp-c4-r3'), document.getElementById('lamp-c4-r4')],
+                [document.getElementById('lamp-c5-r3'), document.getElementById('lamp-c5-r4')]
+            ];
+
+            // ランプ初期化（すべて消灯）
+            cols.forEach(pair => pair.forEach(el => el.classList.remove('lamp-red')));
+
+            // 既存のタイマーをクリア
+            signalTimeouts.forEach(t => clearTimeout(t));
+            signalTimeouts = [];
+
+            // 0.0秒〜2.0秒：0.5秒ごとに1列目〜5列目の下2つが赤点灯＋「ポッ」(440Hz)
+            for (let i = 0; i < 5; i++) {
+                signalTimeouts.push(setTimeout(() => {
+                    cols[i].forEach(el => el.classList.add('lamp-red'));
+                    sound.playSignalTone(false);
+                }, i * 500));
+            }
+
+            // 2.5秒時点：全列ブラックアウト（消灯）＋「ポーン！」(880Hz)
+            signalTimeouts.push(setTimeout(() => {
+                cols.forEach(pair => pair.forEach(el => el.classList.remove('lamp-red')));
+                sound.playSignalTone(true);
+            }, 2500));
+
+            // 3.0秒時点（ブラックアウトから0.5秒後）：レース画面へ移行して計測＆BGMスタート！
+            signalTimeouts.push(setTimeout(() => {
+                overlaySignal.classList.add('hidden');
+                overlaySignal.classList.remove('flex');
+                beginRace();
+            }, 3000));
+        }
+
+        /**
+         * レース本編の開始
+         */
+        function beginRace() {
+            screenTitle.classList.add('hidden');
+            screenRace.classList.remove('hidden');
+            screenRace.classList.add('flex');
+            screenRace.classList.remove('bg-race-white');
+
+            quiz.reset();
+            elapsedMs = 0;
+            updateDigitalClock('tm', 0);
+
+            raceRenderer.resize();
+            raceRenderer.setProgress(0);
+            raceRenderer.isRunning = true;
+
+            renderNextQuestion();
+
+            gameState = 'RACING';
+            sound.startBGM();
+            lastFrameTime = performance.now();
+            startMainLoop();
+        }
+
+        /**
+         * 次の問題を画面に描画
+         */
+        function renderNextQuestion() {
+            const q = quiz.nextQuestion();
+            document.getElementById('current-q-num').textContent = quiz.currentQuestionIndex + 1;
+            document.getElementById('problem-text').textContent = `${q.a} + ${q.b} =`;
+
+            choiceButtons.forEach((btn, idx) => {
+                btn.textContent = quiz.choices[idx];
+                btn.classList.remove('choice-btn-inverted');
+                btn.disabled = false;
+            });
+        }
+
+        /**
+         * メインアニメーションループ（ストップウォッチ＆背景F1スクロール）
+         */
+        function startMainLoop() {
+            if (mainLoopId) cancelAnimationFrame(mainLoopId);
+            const tick = (now) => {
+                const dt = (now - lastFrameTime) / 1000;
+                lastFrameTime = now;
+
+                if (gameState === 'RACING' || gameState === 'PENALTY') {
+                    elapsedMs += dt * 1000;
+                    updateDigitalClock('tm', elapsedMs);
+                    raceRenderer.update(dt);
+                    raceRenderer.draw();
+                }
+
+                if (gameState !== 'TITLE' && gameState !== 'GOAL') {
+                    mainLoopId = requestAnimationFrame(tick);
+                }
+            };
+            mainLoopId = requestAnimationFrame(tick);
+        }
+
+        /**
+         * 選択肢タップ時の処理
+         */
+        function handleChoiceTap(index) {
+            if (gameState !== 'RACING') return;
+
+            const chosenVal = parseInt(choiceButtons[index].textContent, 10);
+            const isCorrect = (chosenVal === quiz.currentProblem.ans);
+
+            // 機械的に同じ場所を連続タップしているかチェック
+            if (index === quiz.lastClickedIndex) {
+                quiz.consecutiveSamePosCount++;
+            } else {
+                quiz.consecutiveSamePosCount = 1;
+                quiz.lastClickedIndex = index;
+            }
+
+            if (isCorrect) {
+                // 正答の場合：ピンポン！と鳴り、F1カーが1目盛り進んで次の問題へ
+                sound.playCorrect();
+                quiz.currentQuestionIndex++;
+                raceRenderer.setProgress(quiz.currentQuestionIndex);
+
+                if (quiz.currentQuestionIndex >= 20) {
+                    // 20問正解でゴール！
+                    finishRace();
+                } else {
+                    renderNextQuestion();
+                }
+            } else {
+                // 誤答の場合：1秒間のペナルティ演出（チート防止・タイムロス）
+                triggerWrongPenalty(index);
+            }
+        }
+
+        /**
+         * 誤答時の1秒間ペナルティ演出
+         * - クラッシュ音
+         * - 背景色が白↔オレンジを0.2秒で5往復（計1.0秒）
+         * - 選択肢5個の背景色と文字色が反転
+         * - スロットマシーンのように0.1秒刻みで10回数字を変え、最後に誤答前とは違う位置に配置
+         * - 同じ場所を機械的に連続タップしているときは、あえてその場所には正答を入れない
+         */
+        function triggerWrongPenalty(tappedIndex) {
+            gameState = 'PENALTY';
+            sound.playCrash();
+            quiz.registerMistake();
+
+            // 連続同位置タップ対策：2回以上同じ場所を押していたらその場所を回避対象にする
+            const avoidIndex = (quiz.consecutiveSamePosCount >= 2) ? tappedIndex : -1;
+
+            // ボタン操作無効化＆背景色・文字色を反転
+            choiceButtons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.add('choice-btn-inverted');
+            });
+
+            // 0.1秒刻みで10回（計1.0秒）処理を実行
+            let step = 0;
+            const totalSteps = 10;
+
+            // 最初の0.1秒で白フラッシュ開始（0.2秒周期で5往復＝0.1秒ごとに白とオレンジを切り替え）
+            screenRace.classList.add('bg-race-white');
+
+            const slotTimer = setInterval(() => {
+                step++;
+
+                // 背景色の白↔オレンジ切り替え（0.2秒で1往復＝0.1秒ごとに反転）
+                if (step % 2 === 1) {
+                    screenRace.classList.remove('bg-race-white');
+                } else {
+                    screenRace.classList.add('bg-race-white');
+                }
+
+                if (step < totalSteps) {
+                    // スロットマシーンのようにランダムな2桁数字を表示
+                    choiceButtons.forEach(btn => {
+                        btn.textContent = Math.floor(Math.random() * 9) + 10;
+                    });
+                } else {
+                    // 10回目（1.0秒経過）：ペナルティ終了
+                    clearInterval(slotTimer);
+                    screenRace.classList.remove('bg-race-white');
+
+                    // 新しい配置で選択肢を生成（連続タップ位置には正答を入れない＆前回とも違う位置にする）
+                    const prevCorrectPos = quiz.choices.indexOf(quiz.currentProblem.ans);
+                    let newChoices;
+                    let tries = 0;
+                    do {
+                        newChoices = quiz.generateChoices(quiz.currentProblem.ans, avoidIndex);
+                        tries++;
+                    } while (newChoices.indexOf(quiz.currentProblem.ans) === prevCorrectPos && tries < 10);
+
+                    choiceButtons.forEach((btn, idx) => {
+                        btn.textContent = newChoices[idx];
+                        btn.classList.remove('choice-btn-inverted');
+                        btn.disabled = false;
+                    });
+
+                    if (gameState === 'PENALTY') {
+                        gameState = 'RACING';
+                    }
+                }
+            }, 100);
+
+            penaltyIntervals.push(slotTimer);
+        }
+
+        /**
+         * 20問クリア（ゴール）処理
+         */
+        function finishRace() {
+            gameState = 'GOAL';
+            sound.stopBGM();
+            raceRenderer.isRunning = false;
+            raceRenderer.draw();
+
+            const finalMs = Math.floor(elapsedMs);
+            const isNewRecord = (highScoreMs === null || finalMs < highScoreMs);
+
+            if (isNewRecord) {
+                saveHighScore(finalMs);
+            }
+
+            // ゴールオーバーレイの表示設定
+            updateDigitalClock('gl', finalMs);
+            overlayGoal.classList.remove('hidden');
+            overlayGoal.classList.add('flex');
+
+            const badge = document.getElementById('goal-badge');
+            const subtext = document.getElementById('goal-subtext');
+            const flags = document.getElementById('goal-flags');
+            const champagne = document.getElementById('goal-champagne');
+
+            if (isNewRecord) {
+                // とびっきりの演出！
+                badge.textContent = 'NEW RECORD!!';
+                badge.className = 'font-title text-4xl sm:text-6xl md:text-7xl text-yellow-300 mb-4 drop-shadow-[0_5px_15px_rgba(250,204,21,0.9)] animate-bounce';
+                subtext.textContent = 'ハイスコアこうしん！おめでとう！';
+                flags.classList.remove('hidden');
+                champagne.classList.remove('hidden');
+                sound.playGrandCelebration();
+                celebration.start(true);
+            } else {
+                // ハイスコアが出ない場合のほどほどの演出
+                badge.textContent = 'GOAL!!';
+                badge.className = 'font-title text-4xl sm:text-6xl text-white mb-4';
+                subtext.textContent = '20もん クリア！おつかれさま！';
+                flags.classList.add('hidden');
+                champagne.classList.add('hidden');
+                sound.playNormalClear();
+                celebration.start(false);
+            }
+        }
+
+        /**
+         * 全ての演出・タイマーを停止してタイトル画面へ戻る
+         */
+        function returnToTitle() {
+            gameState = 'TITLE';
+            sound.stopBGM();
+            celebration.stop();
+            raceRenderer.isRunning = false;
+
+            if (mainLoopId) cancelAnimationFrame(mainLoopId);
+            penaltyIntervals.forEach(id => clearInterval(id));
+            penaltyIntervals = [];
+            signalTimeouts.forEach(id => clearTimeout(id));
+            signalTimeouts = [];
+
+            // 全オーバーレイとレース画面を非表示
+            overlaySignal.classList.add('hidden');
+            overlaySignal.classList.remove('flex');
+            overlayPitin.classList.add('hidden');
+            overlayPitin.classList.remove('flex');
+            overlayRetire.classList.add('hidden');
+            overlayRetire.classList.remove('flex');
+            overlayGoal.classList.add('hidden');
+            overlayGoal.classList.remove('flex');
+            screenRace.classList.add('hidden');
+            screenRace.classList.remove('flex');
+            screenRace.classList.remove('bg-race-white');
+
+            // タイトル画面を表示＆ハイスコア再読み込み
+            screenTitle.classList.remove('hidden');
+            loadHighScore();
+        }
+
+        /**
+         * イベントリスナーの登録と初期化実行
+         */
+        function initApp() {
+            choiceButtons = Array.from(document.querySelectorAll('.choice-btn'));
+
+            // スタートボタン
+            document.getElementById('btn-start').addEventListener('click', () => {
+                sound.init();
+                startSignalSequence();
+            });
+
+            // 5つの選択肢ボタン
+            choiceButtons.forEach((btn, idx) => {
+                btn.addEventListener('click', () => handleChoiceTap(idx));
+            });
+
+            // ピットイン（一時停止）ボタン
+            document.getElementById('btn-pitin').addEventListener('click', () => {
+                if (gameState !== 'RACING') return;
+                gameState = 'PAUSED';
+                sound.stopBGM();
+                raceRenderer.isRunning = false;
+                overlayPitin.classList.remove('hidden');
+                overlayPitin.classList.add('flex');
+            });
+
+            // ピットイン解除（つづけるときはここをタップ）ボタン
+            document.getElementById('btn-resume').addEventListener('click', () => {
+                if (gameState !== 'PAUSED') return;
+                overlayPitin.classList.add('hidden');
+                overlayPitin.classList.remove('flex');
+                gameState = 'RACING';
+                raceRenderer.isRunning = true;
+                lastFrameTime = performance.now();
+                sound.startBGM();
+            });
+
+            // リタイアボタン
+            document.getElementById('btn-retire').addEventListener('click', () => {
+                if (gameState !== 'RACING' && gameState !== 'PENALTY') return;
+                gameState = 'PAUSED';
+                sound.stopBGM();
+                raceRenderer.isRunning = false;
+                overlayRetire.classList.remove('hidden');
+                overlayRetire.classList.add('flex');
+            });
+
+            // リタイア確認「はい」
+            document.getElementById('btn-retire-yes').addEventListener('click', () => {
+                returnToTitle();
+            });
+
+            // リタイア確認「いいえ」
+            document.getElementById('btn-retire-no').addEventListener('click', () => {
+                overlayRetire.classList.add('hidden');
+                overlayRetire.classList.remove('flex');
+                gameState = 'RACING';
+                raceRenderer.isRunning = true;
+                lastFrameTime = performance.now();
+                sound.startBGM();
+            });
+
+            // ゴール画面のどこかをタップしたらタイトル画面に戻る
+            overlayGoal.addEventListener('click', () => {
+                if (gameState === 'GOAL') {
+                    returnToTitle();
+                }
+            });
+
+            loadHighScore();
+        }
+
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
